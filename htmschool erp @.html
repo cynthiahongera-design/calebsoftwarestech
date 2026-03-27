@@ -1,0 +1,706 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Senior School ERP - Complete Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, sans-serif; background: #f1f5f9; overflow-x: hidden; }
+        .sidebar { background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%); transition: all 0.3s ease; box-shadow: 4px 0 10px rgba(0,0,0,0.1); position: fixed; left: 0; top: 0; height: 100vh; overflow-y: auto; z-index: 100; }
+        .nav-item { transition: all 0.3s ease; border-radius: 12px; margin: 4px 12px; cursor: pointer; }
+        .nav-item:hover { background: rgba(255,255,255,0.1); transform: translateX(5px); }
+        .nav-item.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); box-shadow: 0 4px 15px rgba(102,126,234,0.3); }
+        .stat-card { background: white; border-radius: 20px; transition: all 0.3s ease; cursor: pointer; }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -12px rgba(0,0,0,0.15); }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { animation: slideIn 0.3s ease; max-height: 85vh; overflow-y: auto; background: white; border-radius: 20px; }
+        @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { background: #f8fafc; padding: 12px; text-align: left; font-weight: 600; color: #1e293b; border-bottom: 2px solid #e2e8f0; }
+        .data-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; }
+        .data-table tr:hover { background: #f8fafc; }
+        .badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+        .badge-success { background: #d1fae5; color: #065f46; }
+        .badge-warning { background: #fed7aa; color: #92400e; }
+        .badge-danger { background: #fee2e2; color: #991b1b; }
+        .badge-info { background: #dbeafe; color: #1e40af; }
+        .form-input, .form-select, .form-textarea { width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; transition: all 0.3s; outline: none; }
+        .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 10px 24px; border-radius: 10px; transition: all 0.3s; border: none; cursor: pointer; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(102,126,234,0.3); }
+        .btn-secondary { background: #e2e8f0; color: #1e293b; padding: 10px 24px; border-radius: 10px; transition: all 0.3s; border: none; cursor: pointer; }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .btn-danger { background: #ef4444; color: white; padding: 10px 24px; border-radius: 10px; transition: all 0.3s; border: none; cursor: pointer; }
+        .btn-danger:hover { background: #dc2626; }
+        .notification { position: fixed; top: 20px; right: 20px; z-index: 3000; animation: slideInRight 0.3s ease; }
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .timetable-grid { display: grid; grid-template-columns: 100px repeat(5, 1fr); gap: 1px; background: #e2e8f0; border: 1px solid #e2e8f0; }
+        .timetable-cell { background: white; padding: 12px; min-height: 80px; }
+        .timetable-header { background: #f8fafc; font-weight: 600; text-align: center; }
+        .report-card { background: white; border-radius: 15px; padding: 40px; max-width: 1100px; margin: 0 auto; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+        @media print { .no-print { display: none; } .report-card { margin: 0; padding: 20px; box-shadow: none; } body { background: white; } }
+        .progress-bar { transition: width 0.3s ease; }
+        .upload-zone { border: 2px dashed #cbd5e1; border-radius: 15px; padding: 40px; text-align: center; transition: all 0.3s; cursor: pointer; }
+        .upload-zone:hover { border-color: #667eea; background: #f8fafc; }
+        .student-photo { width: 100px; height: 100px; border-radius: 15px; object-fit: cover; border: 3px solid #667eea; }
+        .timetable-editable-cell { cursor: pointer; transition: all 0.2s; }
+        .timetable-editable-cell:hover { background: #eef2ff; }
+        .collision-warning { border: 2px solid #ef4444; background: #fee2e2; }
+        .report-subject-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        .report-subject-table th { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px; font-weight: 600; }
+        .report-subject-table td { padding: 10px; border-bottom: 1px solid #e2e8f0; }
+        .report-subject-table tr:hover { background: #f8fafc; }
+        .grade-A { background: #d1fae5; color: #065f46; }
+        .grade-B { background: #dbeafe; color: #1e40af; }
+        .grade-C { background: #fed7aa; color: #92400e; }
+        .grade-D { background: #fee2e2; color: #991b1b; }
+        .grade-E { background: #fecaca; color: #7f1a1a; }
+        .analytics-card { background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 12px; padding: 15px; margin: 15px 0; }
+        @media print {
+            .report-subject-table th { background: #4f46e5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .grade-A, .grade-B, .grade-C, .grade-D, .grade-E { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <script>
+        // School Configuration with Full Branding
+        let schoolConfig = {
+            name: "St. Mary's Senior School",
+            badge: "🏫", logo: "📚", motto: "Excellence in Education, Integrity in Character",
+            vision: "To be a center of academic excellence nurturing holistic development",
+            mission: "To provide quality education that develops responsible citizens",
+            address: "123 Education Avenue, Nairobi, Kenya", phone: "+254 700 123 456", email: "info@stmarys.ac.ke",
+            website: "www.stmarys.ac.ke", principal: "Dr. James Wilson", principalTitle: "PhD in Educational Leadership",
+            deputyPrincipal: "Mrs. Catherine Mwangi", established: "1985", registrationNo: "ED/1234/2020",
+            schoolType: "Senior School (Forms 1-4)", banner: null, themeColor: "#4f46e5", accentColor: "#7c3aed"
+        };
+
+        // System Users with Passwords
+        let systemUsers = [
+            { id: 1, username: 'admin@school.com', password: 'admin123', name: 'John Admin', role: 'admin', avatar: 'A', phone: '+254712345678', email: 'admin@school.com' },
+            { id: 2, username: 'teacher@school.com', password: 'teacher123', name: 'Sarah Teacher', role: 'teacher', avatar: 'S', phone: '+254723456789', email: 'teacher@school.com' },
+            { id: 3, username: 'parent@school.com', password: 'parent123', name: 'Mike Parent', role: 'parent', avatar: 'M', phone: '+254734567890', email: 'parent@school.com' },
+            { id: 4, username: 'student@school.com', password: 'student123', name: 'Emma Student', role: 'student', avatar: 'E', phone: '+254745678901', email: 'student@school.com' }
+        ];
+
+        // Database - Added previousPerformance for analytics
+        let DB = {
+            students: [
+                { id: 1, name: 'Emma Johnson', admissionNo: 'STU-001', class: 'Form 4A', stream: 'Science', rollNo: '1', parentName: 'Mike Johnson', parentPhone: '+254712345678', parentEmail: 'mike@email.com', phone: '+254712345678', email: 'emma@student.com', status: 'active', fees: 'paid', performance: 85, previousPerformance: 78, attendance: 92, photo: 'https://randomuser.me/api/portraits/women/1.jpg', subjects: { Mathematics: 88, English: 82, Physics: 85, Chemistry: 84, Biology: 86, Kiswahili: 87 }, teacherComments: {}, classTeacherComment: "", principalComment: "" },
+                { id: 2, name: 'Liam Smith', admissionNo: 'STU-002', class: 'Form 4A', stream: 'Science', rollNo: '2', parentName: 'Sarah Smith', parentPhone: '+254723456789', parentEmail: 'sarah@email.com', phone: '+254723456789', email: 'liam@student.com', status: 'active', fees: 'pending', performance: 72, previousPerformance: 68, attendance: 78, photo: 'https://randomuser.me/api/portraits/men/2.jpg', subjects: { Mathematics: 75, English: 70, Physics: 72, Chemistry: 71, Biology: 73, Kiswahili: 68 }, teacherComments: {}, classTeacherComment: "", principalComment: "" },
+                { id: 3, name: 'Olivia Brown', admissionNo: 'STU-003', class: 'Form 4B', stream: 'Humanities', rollNo: '3', parentName: 'David Brown', parentPhone: '+254734567890', parentEmail: 'david@email.com', phone: '+254734567890', email: 'olivia@student.com', status: 'active', fees: 'paid', performance: 92, previousPerformance: 88, attendance: 98, photo: 'https://randomuser.me/api/portraits/women/3.jpg', subjects: { Mathematics: 94, English: 91, History: 90, Geography: 93, Kiswahili: 95, CRE: 92 }, teacherComments: {}, classTeacherComment: "", principalComment: "" }
+            ],
+            teachers: [
+                { id: 1, name: 'Dr. Sarah Johnson', employeeId: 'TCH-001', subject: 'Mathematics', phone: '+254712345678', email: 'sarah@school.com', qualification: 'PhD Mathematics', experience: 12 },
+                { id: 2, name: 'Prof. Michael Chen', employeeId: 'TCH-002', subject: 'English', phone: '+254723456789', email: 'michael@school.com', qualification: 'PhD English', experience: 15 },
+                { id: 3, name: 'Dr. Patricia Okonkwo', employeeId: 'TCH-003', subject: 'Physics', phone: '+254734567890', email: 'patricia@school.com', qualification: 'PhD Physics', experience: 8 }
+            ],
+            classes: [
+                { id: 1, name: 'Form 4A', stream: 'Science', teacher: 'Dr. Sarah Johnson', students: 32 },
+                { id: 2, name: 'Form 4B', stream: 'Humanities', teacher: 'Prof. Michael Chen', students: 28 },
+                { id: 3, name: 'Form 3A', stream: 'Science', teacher: 'Dr. Patricia Okonkwo', students: 30 }
+            ],
+            // NEW: Enhanced Timetable with 40-minute periods
+            regularTimetable: {},
+            remedialTimetable: {
+                morning: {},    // 6:00 AM - 7:40 AM
+                evening: {},    // 4:30 PM - 6:10 PM
+                weekend: {}     // Saturday 8:00 AM - 1:00 PM
+            },
+            timetable: {
+                'Form 4A': {
+                    'Monday': { '08:00-09:30': 'Mathematics', '09:30-11:00': 'English', '11:00-11:30': 'Break', '11:30-13:00': 'Physics', '13:00-14:00': 'Lunch', '14:00-15:30': 'Chemistry' },
+                    'Tuesday': { '08:00-09:30': 'Biology', '09:30-11:00': 'Mathematics', '11:00-11:30': 'Break', '11:30-13:00': 'English', '13:00-14:00': 'Lunch', '14:00-15:30': 'Kiswahili' }
+                },
+                'Form 4B': {
+                    'Monday': { '08:00-09:30': 'English', '09:30-11:00': 'Mathematics', '11:00-11:30': 'Break', '11:30-13:00': 'History', '13:00-14:00': 'Lunch', '14:00-15:30': 'Geography' }
+                }
+            },
+            events: [
+                { id: 1, title: 'KCSE Mock Exams', date: '2024-03-15', type: 'exam', description: 'First mock examination', venue: 'Exam Halls' },
+                { id: 2, title: 'Parents Meeting', date: '2024-03-20', type: 'meeting', description: 'Form 4 parents meeting', venue: 'School Hall' },
+                { id: 3, title: 'Career Day', date: '2024-03-25', type: 'career', description: 'University guidance', venue: 'Auditorium' }
+            ],
+            reportCardsGenerated: []
+        };
+
+        // Initialize regular timetable with 40-minute periods (Monday-Friday, 10 periods)
+        function initializeRegularTimetable() {
+            const periods = [
+                '08:00-08:40', '08:40-09:20', '09:20-10:00', '10:00-10:40',
+                '11:00-11:40', '11:40-12:20', '12:20-13:00', '14:00-14:40', '14:40-15:20', '15:20-16:00'
+            ];
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+            
+            DB.classes.forEach(cls => {
+                if (!DB.regularTimetable[cls.name]) {
+                    DB.regularTimetable[cls.name] = {};
+                    days.forEach(day => {
+                        DB.regularTimetable[cls.name][day] = {};
+                        periods.forEach(period => {
+                            DB.regularTimetable[cls.name][day][period] = '';
+                        });
+                    });
+                }
+            });
+        }
+
+        // Initialize remedial timetable
+        function initializeRemedialTimetable() {
+            const morningPeriods = ['06:00-06:40', '06:40-07:20', '07:20-08:00'];
+            const eveningPeriods = ['16:30-17:10', '17:10-17:50', '17:50-18:30'];
+            const weekendPeriods = ['08:00-09:00', '09:00-10:00', '10:00-11:00', '11:00-12:00', '12:00-13:00'];
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+            
+            DB.classes.forEach(cls => {
+                if (!DB.remedialTimetable.morning[cls.name]) {
+                    DB.remedialTimetable.morning[cls.name] = {};
+                    days.forEach(day => {
+                        DB.remedialTimetable.morning[cls.name][day] = {};
+                        morningPeriods.forEach(period => {
+                            DB.remedialTimetable.morning[cls.name][day][period] = '';
+                        });
+                    });
+                }
+                if (!DB.remedialTimetable.evening[cls.name]) {
+                    DB.remedialTimetable.evening[cls.name] = {};
+                    days.forEach(day => {
+                        DB.remedialTimetable.evening[cls.name][day] = {};
+                        eveningPeriods.forEach(period => {
+                            DB.remedialTimetable.evening[cls.name][day][period] = '';
+                        });
+                    });
+                }
+                if (!DB.remedialTimetable.weekend[cls.name]) {
+                    DB.remedialTimetable.weekend[cls.name] = {};
+                    weekendPeriods.forEach(period => {
+                        DB.remedialTimetable.weekend[cls.name][period] = '';
+                    });
+                }
+            });
+        }
+
+        initializeRegularTimetable();
+        initializeRemedialTimetable();
+
+        let currentUser = null;
+        let currentView = 'dashboard';
+        let currentTimetableClass = 'Form 4A';
+        let currentTimetableType = 'regular';
+        let editingStudentId = null;
+        let editingTeacherId = null;
+        let editingClassId = null;
+        let currentReportStudent = null;
+        let performanceChart = null;
+
+        // Helper function to get grade based on marks
+        function getGrade(marks) {
+            if (marks >= 80) return 'A';
+            if (marks >= 70) return 'B';
+            if (marks >= 60) return 'C';
+            if (marks >= 50) return 'D';
+            return 'E';
+        }
+
+        function getGradeClass(marks) {
+            if (marks >= 80) return 'grade-A';
+            if (marks >= 70) return 'grade-B';
+            if (marks >= 60) return 'grade-C';
+            if (marks >= 50) return 'grade-D';
+            return 'grade-E';
+        }
+
+        // Comment Generation Engine
+        function generateTeacherComment(subject, marks) {
+            if (marks >= 80) return `Excellent in ${subject}! Shows mastery.`;
+            if (marks >= 70) return `Good performance in ${subject}. Keep improving.`;
+            if (marks >= 60) return `Satisfactory in ${subject}. Needs more practice.`;
+            if (marks >= 50) return `Average in ${subject}. Requires extra effort.`;
+            return `Needs significant improvement in ${subject}.`;
+        }
+
+        function generateClassTeacherComment(student) {
+            let comment = "";
+            if (student.performance >= 80) comment = "Outstanding performance!";
+            else if (student.performance >= 70) comment = "Good progress shown.";
+            else if (student.performance >= 60) comment = "Satisfactory. Can do better.";
+            else comment = "Needs urgent academic support.";
+            if (student.attendance < 80) comment += " Attendance concerns.";
+            return comment;
+        }
+
+        function generatePrincipalComment(student) {
+            if (student.performance >= 85) return "Excellent achievement! Keep it up.";
+            if (student.performance >= 75) return "Very good. Aim higher.";
+            if (student.performance >= 65) return "Good effort. Room for improvement.";
+            if (student.performance >= 55) return "Satisfactory. Work harder.";
+            return "Unsatisfactory. Immediate intervention needed.";
+        }
+
+        function autoGenerateComments() {
+            DB.students.forEach(s => {
+                Object.keys(s.subjects).forEach(sub => { s.teacherComments[sub] = generateTeacherComment(sub, s.subjects[sub]); });
+                s.classTeacherComment = generateClassTeacherComment(s);
+                s.principalComment = generatePrincipalComment(s);
+            });
+            showNotification('All comments auto-generated!', 'success');
+            renderApp();
+        }
+
+        // ========== NEW: CLASS MANAGEMENT MODULE ==========
+        function renderClassManagement() {
+            return `
+                <div class="space-y-6">
+                    <div class="bg-white rounded-xl p-6 shadow-sm">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-bold">📚 Class & Stream Management</h2>
+                            ${currentUser.role === 'admin' ? `<button class="btn-primary" onclick="openAddClassModal()"><i class="fas fa-plus mr-2"></i>Add Class/Stream</button>` : ''}
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>Class Name</th><th>Stream</th><th>Class Teacher</th><th>Number of Students</th>${currentUser.role === 'admin' ? '<th>Actions</th>' : ''} </thead>
+                                <tbody>
+                                    ${DB.classes.map(c => `
+                                        <tr><td class="font-medium">${c.name}</td><td>${c.stream}</td><td>${c.teacher}</td><td>${c.students}</td>
+                                        ${currentUser.role === 'admin' ? `<td><button class="text-blue-600 mr-2" onclick="editClass(${c.id})"><i class="fas fa-edit"></i></button><button class="text-red-600" onclick="deleteClass(${c.id})"><i class="fas fa-trash"></i></button></td>` : ''}
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-6 p-4 bg-gray-50 rounded-lg"><h3 class="font-bold mb-2">Class Statistics</h3><div class="grid grid-cols-3 gap-4"><div class="text-center"><p class="text-2xl font-bold text-indigo-600">${DB.classes.length}</p><p class="text-sm">Total Classes</p></div><div class="text-center"><p class="text-2xl font-bold text-green-600">${DB.classes.reduce((sum, c) => sum + c.students, 0)}</p><p class="text-sm">Total Students</p></div><div class="text-center"><p class="text-2xl font-bold text-purple-600">${new Set(DB.classes.map(c => c.stream)).size}</p><p class="text-sm">Streams</p></div></div></div>
+                    </div>
+                </div>
+                <div id="classModal" class="modal"><div class="modal-content p-6 w-full max-w-md"><h3 class="text-xl font-bold mb-4" id="classModalTitle">Add Class</h3><div id="classForm"></div></div></div>
+            `;
+        }
+
+        function openAddClassModal() {
+            const modal = document.getElementById('classModal');
+            const formDiv = document.getElementById('classForm');
+            editingClassId = null;
+            formDiv.innerHTML = `<input type="text" id="className" class="form-input mb-3" placeholder="Class Name (e.g., Form 4A)"><input type="text" id="classStream" class="form-input mb-3" placeholder="Stream (e.g., Science)"><select id="classTeacher" class="form-select mb-3"><option value="">Select Class Teacher</option>${DB.teachers.map(t => `<option value="${t.name}">${t.name} (${t.subject})</option>`).join('')}</select><input type="number" id="classStudents" class="form-input mb-3" placeholder="Number of Students" value="0"><div class="flex justify-end space-x-3"><button class="btn-secondary" onclick="closeModal('classModal')">Cancel</button><button class="btn-primary" onclick="saveClass()">Save</button></div>`;
+            modal.style.display = 'flex';
+        }
+
+        function editClass(id) {
+            const c = DB.classes.find(c => c.id === id);
+            if (!c) return;
+            editingClassId = id;
+            const modal = document.getElementById('classModal');
+            const formDiv = document.getElementById('classForm');
+            formDiv.innerHTML = `<input type="text" id="className" class="form-input mb-3" value="${c.name}" placeholder="Class Name"><input type="text" id="classStream" class="form-input mb-3" value="${c.stream}" placeholder="Stream"><select id="classTeacher" class="form-select mb-3"><option value="">Select Class Teacher</option>${DB.teachers.map(t => `<option value="${t.name}" ${c.teacher === t.name ? 'selected' : ''}>${t.name} (${t.subject})</option>`).join('')}</select><input type="number" id="classStudents" class="form-input mb-3" value="${c.students}" placeholder="Number of Students"><div class="flex justify-end space-x-3"><button class="btn-secondary" onclick="closeModal('classModal')">Cancel</button><button class="btn-primary" onclick="saveClass()">Update</button></div>`;
+            modal.style.display = 'flex';
+        }
+
+        function saveClass() {
+            const data = {
+                name: document.getElementById('className')?.value,
+                stream: document.getElementById('classStream')?.value,
+                teacher: document.getElementById('classTeacher')?.value,
+                students: parseInt(document.getElementById('classStudents')?.value) || 0
+            };
+            if (editingClassId) {
+                const index = DB.classes.findIndex(c => c.id === editingClassId);
+                if (index !== -1) { DB.classes[index] = { ...DB.classes[index], ...data }; showNotification('Class updated!', 'success'); }
+            } else {
+                const newId = DB.classes.length + 1;
+                DB.classes.push({ id: newId, ...data });
+                initializeRegularTimetable();
+                initializeRemedialTimetable();
+                showNotification('Class added successfully!', 'success');
+            }
+            closeModal('classModal');
+            renderApp();
+        }
+
+        function deleteClass(id) {
+            if (confirm('Are you sure? This will also remove timetables for this class.')) {
+                const className = DB.classes.find(c => c.id === id)?.name;
+                DB.classes = DB.classes.filter(c => c.id !== id);
+                delete DB.regularTimetable[className];
+                delete DB.remedialTimetable.morning[className];
+                delete DB.remedialTimetable.evening[className];
+                delete DB.remedialTimetable.weekend[className];
+                showNotification('Class deleted!', 'success');
+                renderApp();
+            }
+        }
+
+        // ========== ENHANCED TIMETABLE MODULE with Collision Prevention ==========
+        function checkTeacherCollision(className, day, period, subject) {
+            for (let cls of DB.classes) {
+                if (cls.name === className) continue;
+                const timetable = DB.regularTimetable[cls.name];
+                if (timetable && timetable[day] && timetable[day][period] === subject) {
+                    return { collision: true, message: `Warning: ${subject} is already scheduled for ${cls.name} at the same time!` };
+                }
+            }
+            return { collision: false };
+        }
+
+        function renderEditableTimetable() {
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+            const periods = ['08:00-08:40', '08:40-09:20', '09:20-10:00', '10:00-10:40', '11:00-11:40', '11:40-12:20', '12:20-13:00', '14:00-14:40', '14:40-15:20', '15:20-16:00'];
+            const timetable = DB.regularTimetable[currentTimetableClass] || {};
+            
+            return `
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center flex-wrap gap-3">
+                        <div class="flex space-x-3">
+                            <select class="form-select w-48" onchange="changeTimetableClass(this.value)">
+                                ${DB.classes.map(c => `<option value="${c.name}" ${currentTimetableClass === c.name ? 'selected' : ''}>${c.name}</option>`).join('')}
+                            </select>
+                            <select class="form-select w-40" onchange="changeTimetableType(this.value)">
+                                <option value="regular" ${currentTimetableType === 'regular' ? 'selected' : ''}>Regular Timetable</option>
+                                <option value="remedial" ${currentTimetableType === 'remedial' ? 'selected' : ''}>Remedial Timetable</option>
+                            </select>
+                        </div>
+                        <div class="flex space-x-2"><button class="btn-secondary no-print" onclick="exportTimetable()"><i class="fas fa-download mr-2"></i>Export</button><button class="btn-primary no-print" onclick="printTimetable()"><i class="fas fa-print mr-2"></i>Print</button></div>
+                    </div>
+                    ${currentTimetableType === 'regular' ? renderRegularTimetableTable(days, periods, timetable, currentTimetableClass) : renderRemedialTimetable()}
+                </div>
+            `;
+        }
+
+        function renderRegularTimetableTable(days, periods, timetable, className) {
+            return `
+                <div class="bg-white rounded-xl overflow-hidden shadow-sm">
+                    <div class="p-3 bg-indigo-50 border-b"><h3 class="font-bold text-lg">Regular Timetable (40-minute periods) - ${className}</h3><p class="text-xs text-gray-500">Click on any cell to edit subject assignment</p></div>
+                    <div class="overflow-x-auto"><table class="w-full border-collapse"><thead><tr class="bg-indigo-100"><th class="border border-gray-300 p-2">Time / Day</th>${days.map(day => `<th class="border border-gray-300 p-2">${day}</th>`).join('')}</tr></thead><tbody>
+                        ${periods.map(period => `<tr><td class="border border-gray-300 p-2 font-medium text-center">${period}</td>${days.map(day => { const subject = timetable[day]?.[period] || ''; const isBreak = period.includes('10:40') || period.includes('13:00'); return `<td class="border border-gray-300 p-2 ${subject ? 'bg-indigo-50' : ''} timetable-editable-cell" onclick="editTimetableCell('${className}', '${day}', '${period}', '${subject}')">${subject ? `<div class="text-center text-sm font-medium">${subject}</div>` : (isBreak ? '<div class="text-center text-orange-500 text-sm">🍽️ Break</div>' : '<div class="text-center text-gray-400 text-sm">Click to add</div>')}</td>`; }).join('')}</tr>`).join('')}
+                    </tbody></table></div>
+                </div>
+            `;
+        }
+
+        function renderRemedialTimetable() {
+            const morningPeriods = ['06:00-06:40', '06:40-07:20', '07:20-08:00'];
+            const eveningPeriods = ['16:30-17:10', '17:10-17:50', '17:50-18:30'];
+            const weekendPeriods = ['08:00-09:00', '09:00-10:00', '10:00-11:00', '11:00-12:00', '12:00-13:00'];
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+            const morningTT = DB.remedialTimetable.morning[currentTimetableClass] || {};
+            const eveningTT = DB.remedialTimetable.evening[currentTimetableClass] || {};
+            const weekendTT = DB.remedialTimetable.weekend[currentTimetableClass] || {};
+            
+            return `<div class="space-y-6">
+                <div class="bg-white rounded-xl overflow-hidden shadow-sm"><div class="p-3 bg-yellow-50 border-b"><h3 class="font-bold text-lg">🌅 Morning Remedial (6:00 AM - 8:00 AM)</h3></div><div class="overflow-x-auto"><table class="w-full border-collapse"><thead><tr class="bg-yellow-100"><th class="border p-2">Time / Day</th>${days.map(d => `<th class="border p-2">${d}</th>`).join('')}</tr></thead><tbody>${morningPeriods.map(period => `<tr><td class="border p-2 font-medium text-center">${period}</td>${days.map(day => { const subject = morningTT[day]?.[period] || ''; return `<td class="border p-2 timetable-editable-cell" onclick="editRemedialCell('morning', '${currentTimetableClass}', '${day}', '${period}', '${subject}')">${subject ? `<div class="text-center text-sm">${subject}</div>` : '<div class="text-center text-gray-400 text-sm">Click to add</div>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>
+                <div class="bg-white rounded-xl overflow-hidden shadow-sm"><div class="p-3 bg-blue-50 border-b"><h3 class="font-bold text-lg">🌙 Evening Remedial (4:30 PM - 6:30 PM)</h3></div><div class="overflow-x-auto"><table class="w-full border-collapse"><thead><tr class="bg-blue-100"><th class="border p-2">Time / Day</th>${days.map(d => `<th class="border p-2">${d}</th>`).join('')}</tr></thead><tbody>${eveningPeriods.map(period => `<tr><td class="border p-2 font-medium text-center">${period}</td>${days.map(day => { const subject = eveningTT[day]?.[period] || ''; return `<td class="border p-2 timetable-editable-cell" onclick="editRemedialCell('evening', '${currentTimetableClass}', '${day}', '${period}', '${subject}')">${subject ? `<div class="text-center text-sm">${subject}</div>` : '<div class="text-center text-gray-400 text-sm">Click to add</div>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>
+                <div class="bg-white rounded-xl overflow-hidden shadow-sm"><div class="p-3 bg-green-50 border-b"><h3 class="font-bold text-lg">📅 Weekend Remedial (Saturday 8:00 AM - 1:00 PM)</h3></div><div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Time</th><th>Subject</th><th>Action</th></tr></thead><tbody>${weekendPeriods.map(period => { const subject = weekendTT[period] || ''; return `<tr><td class="font-medium">${period}</td><td>${subject || '-'}</td><td><button class="btn-secondary text-sm py-1 px-3" onclick="editWeekendCell('${currentTimetableClass}', '${period}', '${subject}')">${subject ? 'Edit' : 'Add'}</button></td></tr>`; }).join('')}</tbody></table></div></div>
+            </div>`;
+        }
+
+        function editTimetableCell(className, day, period, currentSubject) {
+            const newSubject = prompt(`Enter subject for ${className} - ${day} ${period}:\nCurrent: ${currentSubject || 'empty'}`, currentSubject);
+            if (newSubject !== null && newSubject !== '') {
+                const collision = checkTeacherCollision(className, day, period, newSubject);
+                if (collision.collision && newSubject !== 'Break' && newSubject !== 'Lunch') {
+                    if (!confirm(`${collision.message}\nDo you want to assign anyway?`)) return;
+                }
+                if (!DB.regularTimetable[className]) DB.regularTimetable[className] = {};
+                if (!DB.regularTimetable[className][day]) DB.regularTimetable[className][day] = {};
+                DB.regularTimetable[className][day][period] = newSubject;
+                showNotification(`Timetable updated for ${className} on ${day} ${period}`, 'success');
+                renderApp();
+            }
+        }
+
+        function editRemedialCell(type, className, day, period, currentSubject) {
+            const newSubject = prompt(`Enter subject for ${type.toUpperCase()} remedial - ${className} ${day} ${period}:`, currentSubject);
+            if (newSubject !== null) {
+                if (!DB.remedialTimetable[type][className]) DB.remedialTimetable[type][className] = {};
+                if (!DB.remedialTimetable[type][className][day]) DB.remedialTimetable[type][className][day] = {};
+                DB.remedialTimetable[type][className][day][period] = newSubject;
+                showNotification(`Remedial timetable updated!`, 'success');
+                renderApp();
+            }
+        }
+
+        function editWeekendCell(className, period, currentSubject) {
+            const newSubject = prompt(`Enter subject for Saturday ${period}:`, currentSubject);
+            if (newSubject !== null) {
+                if (!DB.remedialTimetable.weekend[className]) DB.remedialTimetable.weekend[className] = {};
+                DB.remedialTimetable.weekend[className][period] = newSubject;
+                showNotification(`Weekend remedial updated!`, 'success');
+                renderApp();
+            }
+        }
+
+        function changeTimetableType(type) { currentTimetableType = type; renderApp(); }
+        function exportTimetable() { const data = { regularTimetable: DB.regularTimetable, remedialTimetable: DB.remedialTimetable }; const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `timetable_export_${new Date().toISOString().split('T')[0]}.json`; a.click(); URL.revokeObjectURL(url); showNotification('Timetable exported!', 'success'); }
+        function printTimetable() { const printWindow = window.open('', '_blank'); const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']; const periods = ['08:00-08:40', '08:40-09:20', '09:20-10:00', '10:00-10:40', '11:00-11:40', '11:40-12:20', '12:20-13:00', '14:00-14:40', '14:40-15:20', '15:20-16:00']; const timetable = DB.regularTimetable[currentTimetableClass] || {}; let html = `<html><head><title>${schoolConfig.name} - ${currentTimetableClass} Timetable</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #000;padding:10px;text-align:center}th{background:#4f46e5;color:white}</style></head><body><h1>${schoolConfig.name}</h1><h2>${currentTimetableClass} - Regular Timetable (40-minute periods)</h2><table><thead><tr><th>Time / Day</th>${days.map(day => `<th>${day}</th>`).join('')}</tr></thead><tbody>${periods.map(period => `<tr><td><strong>${period}</strong></td>${days.map(day => { const subject = timetable[day]?.[period] || (period.includes('10:40') || period.includes('13:00') ? 'Break' : '-'); return `<td>${subject}</td>`; }).join('')}</tr>`).join('')}</tbody></table><div class="footer"><p>Generated on: ${new Date().toLocaleString()}</p><p>${schoolConfig.address} | Tel: ${schoolConfig.phone}</p></div></body></html>`; printWindow.document.write(html); printWindow.document.close(); printWindow.print(); }
+
+        // Student CRUD
+        function addStudent(studentData) {
+            const newId = DB.students.length + 1;
+            const newStudent = { id: newId, ...studentData, previousPerformance: 70, teacherComments: {}, classTeacherComment: "", principalComment: "", subjects: { Mathematics: 70, English: 70, Physics: 70, Chemistry: 70, Biology: 70, Kiswahili: 70 } };
+            DB.students.push(newStudent);
+            showNotification('Student added successfully!', 'success');
+            renderApp();
+        }
+
+        function updateStudent(id, data) {
+            const index = DB.students.findIndex(s => s.id === id);
+            if (index !== -1) { DB.students[index] = { ...DB.students[index], ...data }; showNotification('Student updated!', 'success'); renderApp(); }
+        }
+
+        function deleteStudent(id) { DB.students = DB.students.filter(s => s.id !== id); showNotification('Student deleted!', 'success'); renderApp(); }
+
+        // Teacher CRUD
+        function addTeacher(teacherData) {
+            const newId = DB.teachers.length + 1;
+            DB.teachers.push({ id: newId, ...teacherData });
+            showNotification('Teacher added successfully!', 'success');
+            renderApp();
+        }
+
+        function updateTeacher(id, data) {
+            const index = DB.teachers.findIndex(t => t.id === id);
+            if (index !== -1) { DB.teachers[index] = { ...DB.teachers[index], ...data }; showNotification('Teacher updated!', 'success'); renderApp(); }
+        }
+
+        function deleteTeacher(id) { DB.teachers = DB.teachers.filter(t => t.id !== id); showNotification('Teacher deleted!', 'success'); renderApp(); }
+
+        // Event CRUD
+        function addEvent(eventData) {
+            const newId = DB.events.length + 1;
+            DB.events.push({ id: newId, ...eventData });
+            showNotification('Event added to calendar!', 'success');
+            renderApp();
+        }
+
+        function deleteEvent(id) { DB.events = DB.events.filter(e => e.id !== id); showNotification('Event deleted!', 'success'); renderApp(); }
+
+        // School Branding Functions
+        function updateSchoolBranding(data) {
+            schoolConfig = { ...schoolConfig, ...data };
+            showNotification('School branding updated!', 'success');
+            renderApp();
+        }
+
+        function uploadSchoolBanner(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) { schoolConfig.banner = e.target.result; showNotification('Banner uploaded successfully!', 'success'); renderApp(); };
+            reader.readAsDataURL(file);
+        }
+
+        function uploadSchoolLogo(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) { schoolConfig.logo = e.target.result; showNotification('Logo updated successfully!', 'success'); renderApp(); };
+            reader.readAsDataURL(file);
+        }
+
+        // Data Management Functions
+        function uploadExcelData(file, dataType) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                switch(dataType) {
+                    case 'students':
+                        jsonData.forEach(row => { DB.students.push({ id: DB.students.length + 1, name: row.Name, admissionNo: row.AdmissionNo, class: row.Class, stream: row.Stream, parentName: row.ParentName, parentPhone: row.ParentPhone, parentEmail: row.ParentEmail, performance: row.Performance || 70, previousPerformance: row.PreviousPerformance || 70, attendance: row.Attendance || 85, photo: null, subjects: { Mathematics: 70, English: 70, Physics: 70, Chemistry: 70, Biology: 70, Kiswahili: 70 }, teacherComments: {}, classTeacherComment: "", principalComment: "" }); });
+                        break;
+                    case 'teachers':
+                        jsonData.forEach(row => { DB.teachers.push({ id: DB.teachers.length + 1, name: row.Name, employeeId: row.EmployeeId, subject: row.Subject, phone: row.Phone, email: row.Email, qualification: row.Qualification, experience: row.Experience || 0 }); });
+                        break;
+                    case 'events':
+                        jsonData.forEach(row => { DB.events.push({ id: DB.events.length + 1, title: row.Title, date: row.Date, type: row.Type, description: row.Description, venue: row.Venue }); });
+                        break;
+                }
+                showNotification(`Imported ${jsonData.length} records!`, 'success');
+                renderApp();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function downloadTemplate(dataType) {
+            let headers = [], sampleData = [];
+            if (dataType === 'students') { headers = ['Name', 'AdmissionNo', 'Class', 'Stream', 'ParentName', 'ParentPhone', 'ParentEmail', 'Performance', 'PreviousPerformance', 'Attendance']; sampleData = [['John Doe', 'STU-005', 'Form 4A', 'Science', 'John Parent', '+254712345678', 'parent@email.com', '85', '78', '95']]; }
+            else if (dataType === 'teachers') { headers = ['Name', 'EmployeeId', 'Subject', 'Phone', 'Email', 'Qualification', 'Experience']; sampleData = [['Jane Teacher', 'TCH-006', 'Mathematics', '+254712345678', 'teacher@email.com', 'BSc Mathematics', '5']]; }
+            else { headers = ['Title', 'Date', 'Type', 'Description', 'Venue']; sampleData = [['Sports Day', '2024-03-15', 'sports', 'Annual sports competition', 'School Ground']]; }
+            const ws = XLSX.utils.aoa_to_sheet([headers, ...sampleData]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Template');
+            XLSX.writeFile(wb, `${dataType}_template.xlsx`);
+            showNotification('Template downloaded!', 'success');
+        }
+
+        function exportData(dataType) {
+            let data = [];
+            if (dataType === 'students') { data = DB.students.map(s => ({ Name: s.name, AdmissionNo: s.admissionNo, Class: s.class, Stream: s.stream, ParentName: s.parentName, ParentPhone: s.parentPhone, ParentEmail: s.parentEmail, Performance: s.performance, PreviousPerformance: s.previousPerformance, Attendance: s.attendance })); }
+            else if (dataType === 'teachers') { data = DB.teachers.map(t => ({ Name: t.name, EmployeeId: t.employeeId, Subject: t.subject, Phone: t.phone, Email: t.email, Qualification: t.qualification, Experience: t.experience })); }
+            else { data = DB.events.map(e => ({ Title: e.title, Date: e.date, Type: e.type, Description: e.description, Venue: e.venue })); }
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, dataType);
+            XLSX.writeFile(wb, `${dataType}_export_${new Date().toISOString().split('T')[0]}.xlsx`);
+            showNotification('Data exported!', 'success');
+        }
+
+        // Timetable Printing Functions
+        function printMasterTimetable() { let html = `<html><head><title>Master Timetable</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px}th{background:#4f46e5;color:white}</style></head><body><h1>${schoolConfig.name}</h1><h2>Master Timetable</h2>`; for (let className in DB.timetable) { html += `<h3>${className}</h3><table border="1"><tr><th>Time/Day</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th></tr>`; const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']; const times = ['08:00-09:30', '09:30-11:00', '11:00-11:30', '11:30-13:00', '13:00-14:00', '14:00-15:30']; times.forEach(time => { html += `<tr><td>${time}</td>`; days.forEach(day => { html += `<td>${DB.timetable[className]?.[day]?.[time] || '-'}</td>`; }); html += `</tr>`; }); html += `</table><br>`; } html += `</body></html>`; const win = window.open(); win.document.write(html); win.print(); }
+        function printClassTimetable(className) { const timetable = DB.timetable[className]; if (!timetable) { showNotification('No timetable for this class', 'warning'); return; } let html = `<html><head><title>${className} Timetable</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px}</style></head><body><h1>${schoolConfig.name}</h1><h2>${className} Timetable</h2><table border="1"><tr><th>Time/Day</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th></tr>`; const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']; const times = ['08:00-09:30', '09:30-11:00', '11:00-11:30', '11:30-13:00', '13:00-14:00', '14:00-15:30']; times.forEach(time => { html += `<tr><td>${time}</td>`; days.forEach(day => { html += `<td>${timetable[day]?.[time] || '-'}</td>`; }); html += `</tr>`; }); html += `</table></body></html>`; const win = window.open(); win.document.write(html); win.print(); }
+        function printTeacherTimetable(teacherName) { let html = `<html><head><title>${teacherName} Timetable</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px}</style></head><body><h1>${schoolConfig.name}</h1><h2>${teacherName} - Teaching Timetable</h2><table border="1"><tr><th>Time/Day</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th></tr>`; const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']; const times = ['08:00-09:30', '09:30-11:00', '11:00-11:30', '11:30-13:00', '13:00-14:00', '14:00-15:30']; times.forEach(time => { html += `<tr><td>${time}</td>`; days.forEach(day => { let found = '-'; for (let className in DB.timetable) { if (DB.timetable[className][day]?.[time] === teacherName.split(' ')[0]) found = className; } html += `<td>${found}</td>`; }); html += `</tr>`; }); html += `</table></body></html>`; const win = window.open(); win.document.write(html); win.print(); }
+
+        // ========== IMPROVED REPORT CARD WITH BEAUTIFUL TABLE FORMAT ==========
+        function generateEnhancedReportCardHTML(student) {
+            const total = Object.values(student.subjects).reduce((a, b) => a + b, 0);
+            const avg = (total / Object.keys(student.subjects).length).toFixed(1);
+            const grade = getGrade(avg);
+            const prevPerf = student.previousPerformance || 70;
+            const change = student.performance - prevPerf;
+            const changeText = change >= 0 ? `↑ Improved by +${change.toFixed(1)}%` : `↓ Dropped by ${Math.abs(change).toFixed(1)}%`;
+            const changeColor = change >= 0 ? 'green' : 'red';
+            const subjects = Object.keys(student.subjects);
+            const marks = subjects.map(s => student.subjects[s]);
+            
+            setTimeout(() => { const canvas = document.getElementById(`chart-${student.id}`); if (canvas && typeof Chart !== 'undefined') { if (performanceChart) performanceChart.destroy(); const ctx = canvas.getContext('2d'); performanceChart = new Chart(ctx, { type: 'bar', data: { labels: subjects, datasets: [{ label: 'Marks (%)', data: marks, backgroundColor: '#4f46e5', borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: true, scales: { y: { max: 100, title: { display: true, text: 'Percentage' } } }, plugins: { legend: { position: 'top' } } } }); } }, 100);
+            
+            return `<div class="report-card" id="reportCard-${student.id}"><div class="text-center border-b pb-4 mb-4"><div class="flex justify-between items-start"><div class="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center text-3xl">${typeof schoolConfig.logo === 'string' && schoolConfig.logo.length <= 5 ? schoolConfig.logo : '🏫'}</div><div class="flex-1"><h1 class="text-2xl font-bold">${schoolConfig.name}</h1><p class="text-sm text-gray-600">${schoolConfig.motto}</p><p class="text-xs text-gray-500">${schoolConfig.address} | Tel: ${schoolConfig.phone} | ${schoolConfig.email}</p></div><div class="w-20 h-20"></div></div><p class="text-sm mt-1"><strong>Principal:</strong> ${schoolConfig.principal}</p><p class="text-xs mt-1">Term Report Card | Issued: ${new Date().toLocaleDateString()}</p></div><div class="flex gap-6 mb-6"><div class="flex-shrink-0"><img src="${student.photo || 'https://via.placeholder.com/120?text=Student'}" class="student-photo" alt="Student Photo" onerror="this.src='https://via.placeholder.com/120?text=No+Photo'"></div><div class="flex-1 grid grid-cols-2 gap-2"><div><p class="text-xs text-gray-500">Student Name</p><p class="font-bold text-lg">${student.name}</p></div><div><p class="text-xs text-gray-500">Admission No</p><p class="font-bold">${student.admissionNo}</p></div><div><p class="text-xs text-gray-500">Class & Stream</p><p class="font-bold">${student.class} - ${student.stream || 'General'}</p></div><div><p class="text-xs text-gray-500">Roll Number</p><p class="font-bold">${student.rollNo || '-'}</p></div><div><p class="text-xs text-gray-500">Parent/Guardian</p><p class="font-bold">${student.parentName}</p></div><div><p class="text-xs text-gray-500">Parent Contact</p><p class="font-bold">${student.parentPhone} | ${student.parentEmail}</p></div></div></div><div class="analytics-card mb-6"><h3 class="font-bold mb-3 text-indigo-800">📊 Performance Analytics</h3><div class="grid grid-cols-2 gap-4 mb-4"><div class="bg-white p-3 rounded shadow-sm text-center"><p class="text-xs text-gray-500">Current Term Average</p><p class="text-2xl font-bold text-indigo-600">${avg}%</p><p class="text-sm">Grade <span class="badge ${getGradeClass(avg)}">${grade}</span></p></div><div class="bg-white p-3 rounded shadow-sm text-center"><p class="text-xs text-gray-500">Previous Term</p><p class="text-2xl font-bold">${prevPerf}%</p><p class="text-sm text-${changeColor}-600 font-semibold">${changeText}</p></div></div><div class="mt-2"><canvas id="chart-${student.id}" height="200" style="max-height: 220px; width: 100%"></canvas></div></div><h3 class="font-bold text-lg mb-3 text-indigo-800">📚 Academic Performance</h3><table class="report-subject-table"><thead><tr><th class="text-left">Subject</th><th class="text-center">Marks (%)</th><th class="text-center">Grade</th><th class="text-left">Teacher's Comment</th></tr></thead><tbody>${Object.entries(student.subjects).map(([sub, marks]) => `<tr><td class="font-medium">${sub}</td><td class="text-center"><span class="badge ${getGradeClass(marks)} px-3 py-1">${marks}%</span></td><td class="text-center font-bold">${getGrade(marks)}</td><td class="text-sm">${student.teacherComments[sub] || generateTeacherComment(sub, marks)}</td></tr>`).join('')}</tbody></table><div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"><div class="border-l-4 border-green-500 pl-3 bg-gray-50 p-2 rounded"><p class="font-semibold text-sm">🏅 Class Teacher's Remarks</p><p class="text-sm italic">${student.classTeacherComment || generateClassTeacherComment(student)}</p><p class="text-right text-xs mt-1">- ${DB.classes.find(c => c.name === student.class)?.teacher || 'Class Teacher'}</p></div><div class="border-l-4 border-purple-500 pl-3 bg-gray-50 p-2 rounded"><p class="font-semibold text-sm">🎓 Principal's Remarks</p><p class="text-sm italic">${student.principalComment || generatePrincipalComment(student)}</p><p class="text-right text-xs mt-1">- ${schoolConfig.principal}</p></div></div><div class="mt-8 pt-4 border-t flex justify-between items-end"><div class="text-center"><div class="border-t border-gray-400 w-36 pt-2"></div><p class="text-xs">Class Teacher's Signature</p></div><div class="text-center"><div class="border-t border-gray-400 w-36 pt-2"></div><p class="text-xs">Principal's Signature</p></div><div class="text-center"><div class="border-b border-gray-400 w-36 mb-1"></div><p class="text-xs">Guardian's Signature</p><p class="text-xs text-gray-500 mt-2">Date: _____________</p></div></div><div class="text-center text-xs text-gray-400 mt-4">Generated by ${schoolConfig.name} ERP System | ${new Date().toLocaleString()}</div></div>`;
+        }
+
+        // Batch Report Generation (UPDATED)
+        function generateAllReportCards() { let reports = []; DB.students.forEach(s => { reports.push(generateEnhancedReportCardHTML(s)); }); showNotification(`${reports.length} report cards generated!`, 'success'); return reports; }
+        function downloadAllReportCards() { let combined = `<html><head><title>All Report Cards</title><style>.page-break{page-break-before:always} body{font-family:Arial} .report-card{margin:20px}</style></head><body>`; DB.students.forEach((s, i) => { combined += generateEnhancedReportCardHTML(s); if (i < DB.students.length - 1) combined += `<div class="page-break"></div>`; }); combined += `</body></html>`; const blob = new Blob([combined], { type: 'text/html' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `All_Report_Cards_${new Date().toISOString().split('T')[0]}.html`; a.click(); URL.revokeObjectURL(url); }
+        function sendAllReportCards() { DB.students.forEach(s => { DB.reportCardsGenerated.push({ student: s.name, date: new Date(), status: 'sent' }); }); showNotification(`Sent ${DB.students.length} report cards to parents!`, 'success'); }
+        function printReportCards() { const win = window.open(); win.document.write(`<html><head><title>Report Cards</title><style>body{font-family:Arial;padding:20px}.page-break{page-break-before:always}</style></head><body>`); DB.students.forEach((s, i) => { win.document.write(generateEnhancedReportCardHTML(s)); if (i < DB.students.length - 1) win.document.write(`<div class="page-break"></div>`); }); win.document.write(`</body></html>`); win.print(); }
+
+        // WhatsApp Broadcast
+        function sendWhatsAppToTeachers() { DB.teachers.forEach(t => { showNotification(`WhatsApp sent to ${t.name} at ${t.phone}`, 'success'); }); }
+
+        // Settings - Password Management
+        function updateUserPassword(userId, newPassword) { const user = systemUsers.find(u => u.id === userId); if (user) { user.password = newPassword; showNotification(`Password updated for ${user.username}`, 'success'); renderApp(); } }
+        function addNewUser(userData) { const newId = systemUsers.length + 1; systemUsers.push({ id: newId, ...userData }); showNotification(`New user ${userData.username} added!`, 'success'); renderApp(); }
+        function deleteUser(userId) { if (systemUsers.find(u => u.id === userId)?.role === 'admin' && systemUsers.filter(u => u.role === 'admin').length === 1) { showNotification('Cannot delete last admin user', 'error'); return; } systemUsers = systemUsers.filter(u => u.id !== userId); showNotification('User deleted!', 'success'); renderApp(); }
+
+        // UI Rendering Functions
+        function showNotification(msg, type) { const notif = document.createElement('div'); notif.className = `notification bg-${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}-500 text-white px-6 py-3 rounded-lg shadow-lg`; notif.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'} mr-2"></i>${msg}`; document.body.appendChild(notif); setTimeout(() => notif.remove(), 3000); }
+        function login(username, password) { const user = systemUsers.find(u => u.username === username && u.password === password); if (user) { currentUser = user; localStorage.setItem('currentUser', JSON.stringify(user)); showNotification('Login successful!', 'success'); renderApp(); return true; } showNotification('Invalid credentials!', 'error'); return false; }
+        function logout() { currentUser = null; localStorage.removeItem('currentUser'); renderApp(); }
+        function changeView(view) { currentView = view; renderApp(); }
+
+        // Render Modules
+        function renderSchoolBranding() { return `<div class="space-y-6"><h2 class="text-2xl font-bold text-gray-800">School Branding Management</h2><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-bold mb-4">Logo & Banner</h3><div class="flex items-center space-x-6 mb-6"><div class="w-24 h-24 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center text-4xl">${typeof schoolConfig.logo === 'string' && schoolConfig.logo.length <= 5 ? schoolConfig.logo : '🏫'}</div><div><button class="btn-secondary" onclick="document.getElementById('logoUpload').click()"><i class="fas fa-upload mr-2"></i>Change Logo</button><input type="file" id="logoUpload" accept="image/*" style="display:none" onchange="uploadSchoolLogo(this.files[0])"></div></div><div class="upload-zone mb-4" onclick="document.getElementById('bannerUpload').click()"><i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i><p>Upload School Banner</p><input type="file" id="bannerUpload" accept="image/*" style="display:none" onchange="uploadSchoolBanner(this.files[0])"></div>${schoolConfig.banner ? `<img src="${schoolConfig.banner}" class="mt-2 rounded-lg max-h-32 object-cover w-full">` : ''}</div><div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-bold mb-4">School Information</h3><div class="space-y-3"><input type="text" id="schoolName" class="form-input" value="${schoolConfig.name}" placeholder="School Name"><input type="text" id="schoolMotto" class="form-input" value="${schoolConfig.motto}" placeholder="Motto"><textarea id="schoolAddress" class="form-textarea" rows="2" placeholder="Address">${schoolConfig.address}</textarea><input type="text" id="schoolPhone" class="form-input" value="${schoolConfig.phone}" placeholder="Phone"><input type="email" id="schoolEmail" class="form-input" value="${schoolConfig.email}" placeholder="Email"><input type="text" id="schoolPrincipal" class="form-input" value="${schoolConfig.principal}" placeholder="Principal Name"><button class="btn-primary w-full mt-4" onclick="saveSchoolBrandingInfo()"><i class="fas fa-save mr-2"></i>Save Changes</button></div></div></div></div>`; }
+        function renderDataManagement() { return `<div class="space-y-6"><h2 class="text-2xl font-bold text-gray-800">Data Management Center</h2><div class="grid grid-cols-1 md:grid-cols-3 gap-6"><div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-bold mb-4"><i class="fas fa-users text-blue-600 mr-2"></i>Student Data</h3><div class="upload-zone" onclick="document.getElementById('studentFile').click()"><i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i><p>Import Students (Excel/CSV)</p><input type="file" id="studentFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="uploadExcelData(this.files[0], 'students')"></div><div class="flex space-x-3 mt-4"><button class="btn-secondary flex-1" onclick="downloadTemplate('students')"><i class="fas fa-download mr-2"></i>Template</button><button class="btn-primary flex-1" onclick="exportData('students')"><i class="fas fa-upload mr-2"></i>Export</button></div><div class="mt-4"><p class="font-semibold">Records: ${DB.students.length}</p></div></div><div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-bold mb-4"><i class="fas fa-chalkboard-user text-green-600 mr-2"></i>Teacher Data</h3><div class="upload-zone" onclick="document.getElementById('teacherFile').click()"><i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i><p>Import Teachers (Excel/CSV)</p><input type="file" id="teacherFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="uploadExcelData(this.files[0], 'teachers')"></div><div class="flex space-x-3 mt-4"><button class="btn-secondary flex-1" onclick="downloadTemplate('teachers')"><i class="fas fa-download mr-2"></i>Template</button><button class="btn-primary flex-1" onclick="exportData('teachers')"><i class="fas fa-upload mr-2"></i>Export</button></div><div class="mt-4"><p class="font-semibold">Records: ${DB.teachers.length}</p></div></div><div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-bold mb-4"><i class="fas fa-calendar-alt text-purple-600 mr-2"></i>Events Data</h3><div class="upload-zone" onclick="document.getElementById('eventFile').click()"><i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i><p>Import Events (Excel/CSV)</p><input type="file" id="eventFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="uploadExcelData(this.files[0], 'events')"></div><div class="flex space-x-3 mt-4"><button class="btn-secondary flex-1" onclick="downloadTemplate('events')"><i class="fas fa-download mr-2"></i>Template</button><button class="btn-primary flex-1" onclick="exportData('events')"><i class="fas fa-upload mr-2"></i>Export</button></div><div class="mt-4"><p class="font-semibold">Records: ${DB.events.length}</p></div></div></div></div>`; }
+        function saveSchoolBrandingInfo() { updateSchoolBranding({ name: document.getElementById('schoolName')?.value, motto: document.getElementById('schoolMotto')?.value, address: document.getElementById('schoolAddress')?.value, phone: document.getElementById('schoolPhone')?.value, email: document.getElementById('schoolEmail')?.value, principal: document.getElementById('schoolPrincipal')?.value }); }
+        function renderStudents() { return `<div class="bg-white rounded-xl p-6 shadow-sm"><div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">Student Management</h2>${currentUser.role === 'admin' ? `<button class="btn-primary" onclick="openAddStudentModal()"><i class="fas fa-plus mr-2"></i>Add Student</button>` : ''}</div><div class="overflow-x-auto"><table class="data-table"><thead> <th>Photo</th><th>Name</th><th>Admission</th><th>Class</th><th>Performance</th><th>Actions</th> </thead><tbody>${DB.students.map(s => `<tr><td><img src="${s.photo || 'https://via.placeholder.com/40'}" class="w-10 h-10 rounded-full object-cover"></td><td class="font-medium">${s.name}</td><td>${s.admissionNo}</td><td>${s.class}</td><td><span class="badge badge-success">${s.performance}%</span></td><td>${currentUser.role === 'admin' ? `<button class="text-blue-600 mr-2" onclick="editStudent(${s.id})"><i class="fas fa-edit"></i></button><button class="text-red-600" onclick="deleteStudent(${s.id})"><i class="fas fa-trash"></i></button>` : '-'}</td></tr>`).join('')}</tbody></table></div></div><div id="studentModal" class="modal"><div class="modal-content p-6 w-full max-w-md"><h3 class="text-xl font-bold mb-4" id="studentModalTitle">Add Student</h3><div id="studentForm"></div></div></div>`; }
+        function renderTeachers() { return `<div class="bg-white rounded-xl p-6 shadow-sm"><div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">Teacher Management</h2>${currentUser.role === 'admin' ? `<button class="btn-primary" onclick="openAddTeacherModal()"><i class="fas fa-plus mr-2"></i>Add Teacher</button>` : ''}</div><table class="data-table"><thead> <th>Name</th><th>Subject</th><th>Qualification</th><th>Experience</th><th>Phone</th><th>Actions</th> </thead><tbody>${DB.teachers.map(t => `<tr><td class="font-medium">${t.name}</td><td>${t.subject}</td><td>${t.qualification}</td><td>${t.experience} yrs</td><td>${t.phone}</td><td>${currentUser.role === 'admin' ? `<button class="text-blue-600 mr-2" onclick="editTeacher(${t.id})"><i class="fas fa-edit"></i></button><button class="text-red-600" onclick="deleteTeacher(${t.id})"><i class="fas fa-trash"></i></button>` : '-'}</td></tr>`).join('')}</tbody></table></div><div id="teacherModal" class="modal"><div class="modal-content p-6 w-full max-w-md"><h3 class="text-xl font-bold mb-4" id="teacherModalTitle">Add Teacher</h3><div id="teacherForm"></div></div></div>`; }
+        function renderTimetable() { return renderEditableTimetable(); }
+        function renderCalendar() { const today = new Date(); const currentMonth = today.toLocaleString('default', { month: 'long' }); const currentYear = today.getFullYear(); return `<div class="space-y-6"><h2 class="text-2xl font-bold">School Calendar - ${currentMonth} ${currentYear}</h2><div class="grid grid-cols-1 lg:grid-cols-3 gap-6"><div class="lg:col-span-2 bg-white rounded-xl p-6 shadow-sm"><div id="calendar"></div></div><div class="space-y-4"><div class="bg-white rounded-xl p-6 shadow-sm"><div class="flex justify-between items-center mb-4"><h3 class="font-bold">Upcoming Events</h3>${currentUser.role === 'admin' ? `<button class="btn-primary text-sm py-1 px-3" onclick="openAddEventModal()"><i class="fas fa-plus"></i> Add Event</button>` : ''}</div><div class="space-y-3 max-h-96 overflow-y-auto">${DB.events.sort((a,b)=>new Date(a.date)-new Date(b.date)).map(e=>`<div class="p-3 rounded-lg border-l-4" style="border-left-color: ${e.type==='exam'?'#ef4444':e.type==='sports'?'#10b981':'#3b82f6'}"><div class="flex justify-between"><p class="font-semibold">${e.title}</p>${currentUser.role === 'admin' ? `<button class="text-red-600 text-sm" onclick="deleteEvent(${e.id})"><i class="fas fa-trash"></i></button>` : ''}</div><p class="text-sm text-gray-500">${e.date} | ${e.venue}</p><p class="text-xs text-gray-400">${e.description}</p></div>`).join('')}</div></div></div></div></div><div id="eventModal" class="modal"><div class="modal-content p-6 w-full max-w-md"><h3 class="text-xl font-bold mb-4">Add Event</h3><div id="eventForm"></div></div></div>`; }
+        function renderBatchReports() { return `<div class="space-y-6"><div class="bg-white rounded-xl p-6 shadow-sm"><h2 class="text-2xl font-bold mb-4">Batch Report Card Management</h2><div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6"><button class="btn-primary py-3" onclick="generateAllReportCards()"><i class="fas fa-file-alt mr-2"></i>Generate All</button><button class="btn-primary py-3" onclick="downloadAllReportCards()"><i class="fas fa-download mr-2"></i>Download All</button><button class="btn-primary py-3" onclick="sendAllReportCards()"><i class="fas fa-envelope mr-2"></i>Send to Parents</button><button class="btn-primary py-3" onclick="printReportCards()"><i class="fas fa-print mr-2"></i>Print All</button></div><div class="border-t pt-4"><h3 class="font-bold mb-2">Quick Actions</h3><button class="btn-secondary mr-3" onclick="autoGenerateComments()"><i class="fas fa-robot mr-2"></i>Auto-Generate Comments</button></div></div><div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-bold mb-4">Students Overview</h3><table class="data-table"><thead> <th>Name</th><th>Class</th><th>Performance</th><th>Status</th> </thead><tbody>${DB.students.map(s => `<tr><td>${s.name}</td><td>${s.class}</td><td><span class="badge badge-success">${s.performance}%</span></td><td><span class="badge badge-info">Active</span></td></tr>`).join('')}</tbody></table></div></div>`; }
+        function renderCommunications() { return `<div class="space-y-6"><h2 class="text-2xl font-bold">Communications Center</h2><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="font-bold mb-4"><i class="fas fa-envelope text-blue-600"></i> Email Campaign</h3><textarea id="emailMsg" rows="4" class="form-textarea mb-3" placeholder="Type email message..."></textarea><button class="btn-primary w-full" onclick="sendEmailCampaign()">Send to Parents</button></div><div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="font-bold mb-4"><i class="fab fa-whatsapp text-green-600"></i> WhatsApp Broadcast</h3><textarea id="waMsg" rows="4" class="form-textarea mb-3" placeholder="Type WhatsApp message..."></textarea><button class="btn-primary w-full" onclick="sendWhatsAppBroadcast()">Send to Parents</button><button class="btn-secondary w-full mt-3" onclick="sendWhatsAppToTeachers()"><i class="fab fa-whatsapp mr-2"></i>Send to Teachers</button></div></div></div>`; }
+        function renderSettings() { return `<div class="space-y-6"><h2 class="text-2xl font-bold">System Settings</h2><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-bold mb-4">User Management</h3><button class="btn-primary mb-4" onclick="openAddUserModal()"><i class="fas fa-user-plus mr-2"></i>Add New User</button><table class="data-table"><thead><th>Username</th><th>Role</th><th>Actions</th></thead><tbody>${systemUsers.map(u => `<tr><td>${u.username}</td><td><span class="badge badge-info">${u.role}</span></td><td><button class="text-blue-600 mr-2" onclick="resetPassword(${u.id})"><i class="fas fa-key"></i></button>${u.role !== 'admin' || systemUsers.filter(a=>a.role==='admin').length > 1 ? `<button class="text-red-600" onclick="deleteUser(${u.id})"><i class="fas fa-trash"></i></button>` : ''}</td></tr>`).join('')}</tbody></table></div><div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-bold mb-4">Security Settings</h3><div class="space-y-4"><div><label class="block text-sm mb-1">Change Admin Password</label><input type="password" id="newAdminPass" class="form-input" placeholder="New password"><button class="btn-primary mt-2" onclick="changeAdminPassword()">Update</button></div><div class="border-t pt-4"><h4 class="font-semibold mb-2">System Information</h4><p>Version: 2.0</p><p>Last Backup: ${new Date().toLocaleDateString()}</p><button class="btn-secondary mt-2" onclick="backupData()"><i class="fas fa-database mr-2"></i>Backup Data</button></div></div></div></div></div><div id="userModal" class="modal"><div class="modal-content p-6 w-full max-w-md"><h3 class="text-xl font-bold mb-4">Add User</h3><div id="userForm"></div></div></div>`; }
+        function renderProfile() { return `<div class="max-w-md mx-auto bg-white rounded-xl p-8 text-center"><div class="w-24 h-24 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center text-4xl text-white mx-auto mb-4">${currentUser.avatar}</div><h2 class="text-2xl font-bold">${currentUser.name}</h2><p class="text-gray-600">${currentUser.role}</p><p class="text-gray-500">${currentUser.email}</p><p class="text-gray-500">${currentUser.phone}</p></div>`; }
+        function renderDashboard() { return `<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">${[{label:'Students',value:DB.students.length,icon:'users',color:'blue'},{label:'Teachers',value:DB.teachers.length,icon:'chalkboard-user',color:'green'},{label:'Classes',value:DB.classes.length,icon:'book-open',color:'purple'},{label:'Events',value:DB.events.length,icon:'calendar-alt',color:'orange'}].map(s=>`<div class="stat-card p-6"><div><p class="text-gray-500">${s.label}</p><h3 class="text-2xl font-bold">${s.value}</h3></div><i class="fas fa-${s.icon} text-${s.color}-600 text-2xl"></i></div>`).join('')}</div><div class="grid grid-cols-2 gap-6"><div class="bg-white rounded-xl p-6"><h3 class="font-bold">Top Students</h3>${DB.students.sort((a,b)=>b.performance-a.performance).slice(0,3).map(s=>`<div class="flex justify-between p-2"><span>${s.name}</span><span class="badge badge-success">${s.performance}%</span></div>`).join('')}</div><div class="bg-white rounded-xl p-6"><h3 class="font-bold">Upcoming Events</h3>${DB.events.slice(0,3).map(e=>`<div class="p-2"><p class="font-semibold">${e.title}</p><p class="text-sm text-gray-500">${e.date}</p></div>`).join('')}</div></div>`; }
+
+        // Modal Functions
+        function openAddStudentModal() { const modal = document.getElementById('studentModal'); const formDiv = document.getElementById('studentForm'); editingStudentId = null; formDiv.innerHTML = `<input type="text" id="studentName" class="form-input mb-3" placeholder="Full Name"><input type="text" id="admissionNo" class="form-input mb-3" placeholder="Admission No"><select id="studentClass" class="form-select mb-3">${DB.classes.map(c=>`<option value="${c.name}">${c.name}</option>`).join('')}</select><input type="text" id="parentName" class="form-input mb-3" placeholder="Parent Name"><input type="text" id="parentPhone" class="form-input mb-3" placeholder="Parent Phone"><input type="email" id="parentEmail" class="form-input mb-3" placeholder="Parent Email"><div class="flex justify-end space-x-3"><button class="btn-secondary" onclick="closeModal('studentModal')">Cancel</button><button class="btn-primary" onclick="saveStudent()">Save</button></div>`; modal.style.display = 'flex'; }
+        function editStudent(id) { const s = DB.students.find(s => s.id === id); if (!s) return; editingStudentId = id; const modal = document.getElementById('studentModal'); const formDiv = document.getElementById('studentForm'); formDiv.innerHTML = `<input type="text" id="studentName" class="form-input mb-3" value="${s.name}" placeholder="Full Name"><input type="text" id="admissionNo" class="form-input mb-3" value="${s.admissionNo}" placeholder="Admission No"><select id="studentClass" class="form-select mb-3">${DB.classes.map(c=>`<option value="${c.name}" ${s.class===c.name?'selected':''}>${c.name}</option>`).join('')}</select><input type="text" id="parentName" class="form-input mb-3" value="${s.parentName}" placeholder="Parent Name"><input type="text" id="parentPhone" class="form-input mb-3" value="${s.parentPhone}" placeholder="Parent Phone"><input type="email" id="parentEmail" class="form-input mb-3" value="${s.parentEmail}" placeholder="Parent Email"><div class="flex justify-end space-x-3"><button class="btn-secondary" onclick="closeModal('studentModal')">Cancel</button><button class="btn-primary" onclick="saveStudent()">Update</button></div>`; modal.style.display = 'flex'; }
+        function saveStudent() { const data = { name: document.getElementById('studentName')?.value, admissionNo: document.getElementById('admissionNo')?.value, class: document.getElementById('studentClass')?.value, parentName: document.getElementById('parentName')?.value, parentPhone: document.getElementById('parentPhone')?.value, parentEmail: document.getElementById('parentEmail')?.value, photo: 'https://randomuser.me/api/portraits/lego/1.jpg', performance: 70, previousPerformance: 70, attendance: 85, status: 'active', subjects: { Mathematics: 70, English: 70, Physics: 70, Chemistry: 70, Biology: 70, Kiswahili: 70 }, teacherComments: {}, classTeacherComment: "", principalComment: "" }; if (editingStudentId) updateStudent(editingStudentId, data); else addStudent(data); closeModal('studentModal'); }
+        function openAddTeacherModal() { const modal = document.getElementById('teacherModal'); const formDiv = document.getElementById('teacherForm'); editingTeacherId = null; formDiv.innerHTML = `<input type="text" id="teacherName" class="form-input mb-3" placeholder="Full Name"><input type="text" id="teacherSubject" class="form-input mb-3" placeholder="Subject"><input type="text" id="teacherQualification" class="form-input mb-3" placeholder="Qualification"><input type="number" id="teacherExperience" class="form-input mb-3" placeholder="Experience (years)"><input type="text" id="teacherPhone" class="form-input mb-3" placeholder="Phone"><input type="email" id="teacherEmail" class="form-input mb-3" placeholder="Email"><div class="flex justify-end space-x-3"><button class="btn-secondary" onclick="closeModal('teacherModal')">Cancel</button><button class="btn-primary" onclick="saveTeacher()">Save</button></div>`; modal.style.display = 'flex'; }
+        function editTeacher(id) { const t = DB.teachers.find(t => t.id === id); if (!t) return; editingTeacherId = id; const modal = document.getElementById('teacherModal'); const formDiv = document.getElementById('teacherForm'); formDiv.innerHTML = `<input type="text" id="teacherName" class="form-input mb-3" value="${t.name}" placeholder="Full Name"><input type="text" id="teacherSubject" class="form-input mb-3" value="${t.subject}" placeholder="Subject"><input type="text" id="teacherQualification" class="form-input mb-3" value="${t.qualification}" placeholder="Qualification"><input type="number" id="teacherExperience" class="form-input mb-3" value="${t.experience}" placeholder="Experience"><input type="text" id="teacherPhone" class="form-input mb-3" value="${t.phone}" placeholder="Phone"><input type="email" id="teacherEmail" class="form-input mb-3" value="${t.email}" placeholder="Email"><div class="flex justify-end space-x-3"><button class="btn-secondary" onclick="closeModal('teacherModal')">Cancel</button><button class="btn-primary" onclick="saveTeacher()">Update</button></div>`; modal.style.display = 'flex'; }
+        function saveTeacher() { const data = { name: document.getElementById('teacherName')?.value, subject: document.getElementById('teacherSubject')?.value, qualification: document.getElementById('teacherQualification')?.value, experience: parseInt(document.getElementById('teacherExperience')?.value || 0), phone: document.getElementById('teacherPhone')?.value, email: document.getElementById('teacherEmail')?.value, employeeId: `TCH-${String(DB.teachers.length + 1).padStart(3,'0')}` }; if (editingTeacherId) updateTeacher(editingTeacherId, data); else addTeacher(data); closeModal('teacherModal'); }
+        function openAddEventModal() { const modal = document.getElementById('eventModal'); const formDiv = document.getElementById('eventForm'); formDiv.innerHTML = `<input type="text" id="eventTitle" class="form-input mb-3" placeholder="Event Title"><input type="date" id="eventDate" class="form-input mb-3"><select id="eventType" class="form-select mb-3"><option value="exam">Exam</option><option value="meeting">Meeting</option><option value="sports">Sports</option><option value="career">Career</option></select><input type="text" id="eventVenue" class="form-input mb-3" placeholder="Venue"><textarea id="eventDesc" class="form-textarea mb-3" placeholder="Description"></textarea><div class="flex justify-end space-x-3"><button class="btn-secondary" onclick="closeModal('eventModal')">Cancel</button><button class="btn-primary" onclick="saveEvent()">Save</button></div>`; modal.style.display = 'flex'; }
+        function saveEvent() { addEvent({ title: document.getElementById('eventTitle')?.value, date: document.getElementById('eventDate')?.value, type: document.getElementById('eventType')?.value, venue: document.getElementById('eventVenue')?.value, description: document.getElementById('eventDesc')?.value }); closeModal('eventModal'); }
+        function openAddUserModal() { const modal = document.getElementById('userModal'); const formDiv = document.getElementById('userForm'); formDiv.innerHTML = `<input type="text" id="userName" class="form-input mb-3" placeholder="Full Name"><input type="email" id="userEmail" class="form-input mb-3" placeholder="Email/Username"><input type="password" id="userPass" class="form-input mb-3" placeholder="Password"><select id="userRole" class="form-select mb-3"><option value="admin">Admin</option><option value="teacher">Teacher</option><option value="parent">Parent</option><option value="student">Student</option></select><input type="text" id="userPhone" class="form-input mb-3" placeholder="Phone"><div class="flex justify-end space-x-3"><button class="btn-secondary" onclick="closeModal('userModal')">Cancel</button><button class="btn-primary" onclick="saveUser()">Save</button></div>`; modal.style.display = 'flex'; }
+        function saveUser() { addNewUser({ username: document.getElementById('userEmail')?.value, password: document.getElementById('userPass')?.value, name: document.getElementById('userName')?.value, role: document.getElementById('userRole')?.value, phone: document.getElementById('userPhone')?.value, email: document.getElementById('userEmail')?.value, avatar: document.getElementById('userName')?.value.charAt(0) || 'U' }); closeModal('userModal'); }
+        function closeModal(modalId) { document.getElementById(modalId).style.display = 'none'; }
+        function changeTimetableClass(className) { currentTimetableClass = className; renderApp(); }
+        function printTeacherTimetablePrompt() { const teacher = prompt('Enter teacher name:', DB.teachers[0]?.name); if(teacher) printTeacherTimetable(teacher); }
+        function sendEmailCampaign() { const msg = document.getElementById('emailMsg')?.value; if(msg) showNotification(`Email sent to ${DB.students.length} parents!`, 'success'); else showNotification('Enter message', 'warning'); }
+        function sendWhatsAppBroadcast() { const msg = document.getElementById('waMsg')?.value; if(msg) showNotification(`WhatsApp sent to ${DB.students.length} parents!`, 'success'); else showNotification('Enter message', 'warning'); }
+        function changeAdminPassword() { const newPass = document.getElementById('newAdminPass')?.value; if(newPass) { updateUserPassword(1, newPass); document.getElementById('newAdminPass').value = ''; } }
+        function backupData() { const data = JSON.stringify({ students: DB.students, teachers: DB.teachers, events: DB.events, schoolConfig: schoolConfig, regularTimetable: DB.regularTimetable, remedialTimetable: DB.remedialTimetable, classes: DB.classes }); const blob = new Blob([data], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `backup_${new Date().toISOString()}.json`; a.click(); showNotification('Backup downloaded!', 'success'); }
+        function resetPassword(userId) { const newPass = prompt('Enter new password:'); if(newPass) updateUserPassword(userId, newPass); }
+
+        // Sidebar & Main Render
+        function renderSidebar() {
+            const items = [
+                { id: 'dashboard', icon: 'tachometer-alt', label: 'Dashboard', roles: ['admin','teacher','parent','student'] },
+                { id: 'students', icon: 'users', label: 'Students', roles: ['admin','teacher'] },
+                { id: 'teachers', icon: 'chalkboard-user', label: 'Teachers', roles: ['admin'] },
+                { id: 'classes', icon: 'book-open', label: 'Classes', roles: ['admin'] },
+                { id: 'timetable', icon: 'calendar-alt', label: 'Timetable', roles: ['admin','teacher','student'] },
+                { id: 'calendar', icon: 'calendar-check', label: 'Calendar', roles: ['admin','teacher','parent','student'] },
+                { id: 'batchreports', icon: 'file-pdf', label: 'Batch Reports', roles: ['admin','teacher'] },
+                { id: 'schoolbranding', icon: 'image', label: 'School Branding', roles: ['admin'] },
+                { id: 'datamanagement', icon: 'database', label: 'Data Mgmt', roles: ['admin'] },
+                { id: 'communications', icon: 'comments', label: 'Communications', roles: ['admin','teacher'] },
+                { id: 'settings', icon: 'cog', label: 'Settings', roles: ['admin'] },
+                { id: 'profile', icon: 'user-circle', label: 'Profile', roles: ['admin','teacher','parent','student'] }
+            ];
+            const filtered = items.filter(i => i.roles.includes(currentUser.role));
+            return `<div class="sidebar w-64 text-white flex flex-col h-screen fixed left-0 top-0"><div class="p-6 border-b border-gray-700"><div class="flex items-center space-x-3"><i class="fas fa-school text-3xl text-purple-400"></i><div><h1 class="text-xl font-bold">SeniorERP</h1><p class="text-xs text-gray-400">${currentUser.role} Portal</p></div></div></div><div class="flex-1 overflow-y-auto mt-6">${filtered.map(i => `<div class="nav-item ${currentView === i.id ? 'active' : ''} p-3 mx-2 flex items-center space-x-3" onclick="changeView('${i.id}')"><i class="fas fa-${i.icon} w-5"></i><span>${i.label}</span></div>`).join('')}</div><div class="p-4 border-t border-gray-700"><div class="nav-item p-3 flex items-center space-x-3" onclick="logout()"><i class="fas fa-sign-out-alt w-5"></i><span>Logout</span></div></div></div>`;
+        }
+
+        function renderHeader() { return `<div class="bg-white shadow-sm px-6 py-3 flex justify-between items-center"><h2 class="text-xl font-semibold text-gray-800 capitalize">${currentView}</h2><div class="flex items-center space-x-3 cursor-pointer" onclick="changeView('profile')"><div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold">${currentUser.avatar}</div><div><p class="text-sm font-medium">${currentUser.name}</p><p class="text-xs text-gray-500">${currentUser.role}</p></div></div></div>`; }
+
+        function renderSchoolHeader() { return `<div class="bg-white shadow-sm px-6 py-4 border-b"><div class="flex items-center justify-between"><div class="flex items-center space-x-4"><div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center text-2xl">${typeof schoolConfig.logo === 'string' && schoolConfig.logo.length <= 5 ? schoolConfig.logo : '🏫'}</div><div><h1 class="text-xl font-bold">${schoolConfig.name}</h1><p class="text-xs text-gray-500">${schoolConfig.motto}</p></div></div><div class="text-right"><p class="text-sm">${schoolConfig.address}</p><p class="text-xs text-gray-500">${schoolConfig.phone}</p></div></div>${schoolConfig.banner ? `<img src="${schoolConfig.banner}" class="mt-3 rounded-lg max-h-24 w-full object-cover">` : ''}</div>`; }
+
+        function renderMain() {
+            switch(currentView) {
+                case 'dashboard': return renderDashboard();
+                case 'students': return renderStudents();
+                case 'teachers': return renderTeachers();
+                case 'classes': return renderClassManagement();
+                case 'timetable': return renderTimetable();
+                case 'calendar': return renderCalendar();
+                case 'batchreports': return renderBatchReports();
+                case 'schoolbranding': return renderSchoolBranding();
+                case 'datamanagement': return renderDataManagement();
+                case 'communications': return renderCommunications();
+                case 'settings': return renderSettings();
+                case 'profile': return renderProfile();
+                default: return renderDashboard();
+            }
+        }
+
+        function renderLogin() { return `<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-900 to-purple-900"><div class="bg-white/95 rounded-2xl shadow-2xl p-8 w-full max-w-md"><div class="text-center mb-8"><div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl mb-4"><i class="fas fa-school text-4xl text-white"></i></div><h1 class="text-3xl font-bold">${schoolConfig.name}</h1><p class="text-gray-600">${schoolConfig.motto}</p></div><form id="loginForm"><input type="email" id="email" class="form-input mb-4" placeholder="Email"><input type="password" id="password" class="form-input mb-4" placeholder="Password"><button type="submit" class="btn-primary w-full">Login</button><div class="mt-4 text-xs text-center text-gray-500">Demo: admin@school.com / admin123</div></form></div></div>`; }
+
+        function renderApp() {
+            if (!currentUser) { document.getElementById('app').innerHTML = renderLogin(); document.getElementById('loginForm')?.addEventListener('submit',(e)=>{e.preventDefault(); login(document.getElementById('email').value,document.getElementById('password').value);}); return; }
+            document.getElementById('app').innerHTML = `<div class="flex">${renderSidebar()}<div class="flex-1 ml-64">${renderSchoolHeader()}${renderHeader()}<div class="p-6">${renderMain()}</div></div></div>`;
+            if (currentView === 'calendar' && typeof Calendar !== 'undefined') setTimeout(()=>{ const el = document.getElementById('calendar'); if(el) new Calendar(el, { initialView: 'dayGridMonth', headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth' }, events: DB.events.map(e=>({ title: e.title, start: e.date })) }).render(); },100);
+        }
+
+        // Global function exposures
+        window.changeView = changeView; window.logout = logout; window.changeTimetableClass = changeTimetableClass; window.changeTimetableType = changeTimetableType;
+        window.printMasterTimetable = printMasterTimetable; window.printClassTimetable = printClassTimetable; window.printTeacherTimetablePrompt = printTeacherTimetablePrompt;
+        window.generateAllReportCards = generateAllReportCards; window.downloadAllReportCards = downloadAllReportCards; window.sendAllReportCards = sendAllReportCards; window.printReportCards = printReportCards;
+        window.autoGenerateComments = autoGenerateComments; window.sendWhatsAppToTeachers = sendWhatsAppToTeachers;
+        window.openAddStudentModal = openAddStudentModal; window.editStudent = editStudent; window.saveStudent = saveStudent; window.deleteStudent = deleteStudent;
+        window.openAddTeacherModal = openAddTeacherModal; window.editTeacher = editTeacher; window.saveTeacher = saveTeacher; window.deleteTeacher = deleteTeacher;
+        window.openAddEventModal = openAddEventModal; window.saveEvent = saveEvent; window.deleteEvent = deleteEvent;
+        window.openAddUserModal = openAddUserModal; window.saveUser = saveUser; window.deleteUser = deleteUser; window.resetPassword = resetPassword;
+        window.changeAdminPassword = changeAdminPassword; window.backupData = backupData;
+        window.sendEmailCampaign = sendEmailCampaign; window.sendWhatsAppBroadcast = sendWhatsAppBroadcast;
+        window.closeModal = closeModal;
+        window.uploadExcelData = uploadExcelData; window.downloadTemplate = downloadTemplate; window.exportData = exportData;
+        window.uploadSchoolBanner = uploadSchoolBanner; window.uploadSchoolLogo = uploadSchoolLogo; window.saveSchoolBrandingInfo = saveSchoolBrandingInfo;
+        window.updateSchoolBranding = updateSchoolBranding;
+        
+        // New Class Management functions
+        window.openAddClassModal = openAddClassModal; window.editClass = editClass; window.saveClass = saveClass; window.deleteClass = deleteClass;
+        
+        // Timetable editing functions
+        window.editTimetableCell = editTimetableCell; window.editRemedialCell = editRemedialCell; window.editWeekendCell = editWeekendCell;
+        window.exportTimetable = exportTimetable; window.printTimetable = printTimetable;
+
+        const saved = localStorage.getItem('currentUser');
+        if (saved) currentUser = JSON.parse(saved);
+        renderApp();
+    </script>
+</body>
+</html>
